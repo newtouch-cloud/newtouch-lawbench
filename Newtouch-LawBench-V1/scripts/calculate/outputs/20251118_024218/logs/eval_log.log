@@ -1,0 +1,133 @@
+2025-11-18 02:42:18 - evalscope - INFO: Creating model deepseek-ai/DeepSeek-V3.2-Exp-silicon with eval_type=openai_api base_url=https://aifusion.newtouch.com/poc/v1, api_key=sk-48174cabef2641e8b29aede3dd19a250e55fa78c20a62b613653f1f6c1c86713, config=timeout=None batch_size=1 stream=None system_message=None max_tokens=2048 top_p=None temperature=0.0 stop_seqs=None best_of=None frequency_penalty=None presence_penalty=None logit_bias=None seed=None do_sample=None top_k=None n=None logprobs=None top_logprobs=None parallel_tool_calls=None internal_tools=None max_tool_output=None cache_prompt=None reasoning_effort=None reasoning_tokens=None reasoning_summary=None reasoning_history=None response_schema=None extra_body=None height=None width=None num_inference_steps=None guidance_scale=None, model_args={}
+2025-11-18 02:42:18 - evalscope - INFO: Dump task config to ./outputs/20251118_024218/configs/task_config_1198c2.yaml
+2025-11-18 02:42:18 - evalscope - INFO: {
+    "model": "deepseek-ai/DeepSeek-V3.2-Exp-silicon",
+    "model_id": "DeepSeek-V3.2-Exp-silicon",
+    "model_args": {},
+    "model_task": "text_generation",
+    "chat_template": null,
+    "datasets": [
+        "mmlu_redux"
+    ],
+    "dataset_args": {
+        "mmlu_redux": {
+            "name": "mmlu_redux",
+            "dataset_id": "AI-ModelScope/mmlu-redux-2.0",
+            "output_types": [
+                "generation"
+            ],
+            "subset_list": [
+                "abstract_algebra",
+                "anatomy",
+                "astronomy",
+                "business_ethics",
+                "clinical_knowledge",
+                "college_biology",
+                "college_chemistry",
+                "college_computer_science",
+                "college_mathematics",
+                "college_medicine",
+                "college_physics",
+                "computer_security",
+                "conceptual_physics",
+                "econometrics",
+                "electrical_engineering",
+                "elementary_mathematics",
+                "formal_logic",
+                "global_facts",
+                "high_school_biology",
+                "high_school_chemistry",
+                "high_school_computer_science",
+                "high_school_european_history",
+                "high_school_geography",
+                "high_school_government_and_politics",
+                "high_school_macroeconomics",
+                "high_school_mathematics",
+                "high_school_microeconomics",
+                "high_school_physics",
+                "high_school_psychology",
+                "high_school_statistics",
+                "high_school_us_history",
+                "high_school_world_history",
+                "human_aging",
+                "human_sexuality",
+                "international_law",
+                "jurisprudence",
+                "logical_fallacies",
+                "machine_learning",
+                "management",
+                "marketing",
+                "medical_genetics",
+                "miscellaneous",
+                "moral_disputes",
+                "moral_scenarios",
+                "nutrition",
+                "philosophy",
+                "prehistory",
+                "professional_accounting",
+                "professional_law",
+                "professional_medicine",
+                "professional_psychology",
+                "public_relations",
+                "security_studies",
+                "sociology",
+                "us_foreign_policy",
+                "virology",
+                "world_religions"
+            ],
+            "default_subset": "default",
+            "few_shot_num": 0,
+            "few_shot_random": false,
+            "train_split": null,
+            "eval_split": "test",
+            "prompt_template": "Answer the following multiple choice question. The last line of your response should be of the following format: 'ANSWER: $LETTER' (without quotes) where LETTER is one of {letters}. Think step by step before answering.\n\n{question}\n\n{choices}",
+            "few_shot_prompt_template": null,
+            "system_prompt": null,
+            "query_template": null,
+            "pretty_name": "MMLU-Redux",
+            "description": "MMLU-Redux is a benchmark for evaluating language models on multiple-choice questions across various subjects. It includes questions from different domains, where the model must select the correct answer from given options. The bad answers are corrected.",
+            "tags": [
+                "MCQ",
+                "Knowledge"
+            ],
+            "filters": null,
+            "metric_list": [
+                {
+                    "acc": {
+                        "allow_inclusion": true
+                    }
+                }
+            ],
+            "aggregation": "mean",
+            "shuffle": false,
+            "shuffle_choices": false,
+            "extra_params": {}
+        }
+    },
+    "dataset_dir": "/home/ubuntu/.cache/modelscope/hub/datasets",
+    "dataset_hub": "modelscope",
+    "repeats": 1,
+    "generation_config": {
+        "batch_size": 1,
+        "max_tokens": 2048,
+        "temperature": 0.0
+    },
+    "eval_type": "openai_api",
+    "eval_backend": "Native",
+    "eval_config": null,
+    "limit": null,
+    "eval_batch_size": 1,
+    "use_cache": null,
+    "rerun_review": false,
+    "work_dir": "./outputs/20251118_024218",
+    "ignore_errors": false,
+    "debug": false,
+    "seed": 42,
+    "api_url": "https://aifusion.newtouch.com/poc/v1",
+    "timeout": null,
+    "stream": null,
+    "judge_strategy": "auto",
+    "judge_worker_num": 1,
+    "judge_model_args": {},
+    "analysis_report": false
+}

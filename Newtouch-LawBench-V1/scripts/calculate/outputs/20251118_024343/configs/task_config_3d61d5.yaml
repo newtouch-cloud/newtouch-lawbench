@@ -1,0 +1,65 @@
+analysis_report: false
+api_url: https://aifusion.newtouch.com/poc/v1
+chat_template: null
+dataset_args:
+  ifeval:
+    aggregation: mean
+    dataset_id: opencompass/ifeval
+    default_subset: default
+    description: IFEval is a benchmark for evaluating instruction-following language
+      models, focusing on their ability to understand and respond to various prompts.
+      It includes a diverse set of tasks and metrics to assess model performance comprehensively.
+    eval_split: train
+    extra_params: {}
+    few_shot_num: 0
+    few_shot_prompt_template: null
+    few_shot_random: false
+    filters: null
+    metric_list:
+    - prompt_level_strict
+    - inst_level_strict
+    - prompt_level_loose
+    - inst_level_loose
+    name: ifeval
+    output_types:
+    - generation
+    pretty_name: IFEval
+    prompt_template: ''
+    query_template: null
+    shuffle: false
+    shuffle_choices: false
+    subset_list:
+    - default
+    system_prompt: null
+    tags:
+    - InstructionFollowing
+    train_split: null
+dataset_dir: /home/ubuntu/.cache/modelscope/hub/datasets
+dataset_hub: modelscope
+datasets:
+- ifeval
+debug: false
+eval_backend: Native
+eval_batch_size: 1
+eval_config: null
+eval_type: openai_api
+generation_config:
+  batch_size: 1
+  max_tokens: 2048
+  temperature: 0.0
+ignore_errors: false
+judge_model_args: {}
+judge_strategy: auto
+judge_worker_num: 1
+limit: null
+model: deepseek-ai/DeepSeek-V3.2-Exp-silicon
+model_args: {}
+model_id: DeepSeek-V3.2-Exp-silicon
+model_task: text_generation
+repeats: 1
+rerun_review: false
+seed: 42
+stream: null
+timeout: null
+use_cache: null
+work_dir: ./outputs/20251118_024343

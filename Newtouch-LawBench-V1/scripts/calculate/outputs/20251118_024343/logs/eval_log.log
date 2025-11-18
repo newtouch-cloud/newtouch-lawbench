@@ -1,0 +1,75 @@
+2025-11-18 02:43:43 - evalscope - INFO: Creating model deepseek-ai/DeepSeek-V3.2-Exp-silicon with eval_type=openai_api base_url=https://aifusion.newtouch.com/poc/v1, api_key=sk-48174cabef2641e8b29aede3dd19a250e55fa78c20a62b613653f1f6c1c86713, config=timeout=None batch_size=1 stream=None system_message=None max_tokens=2048 top_p=None temperature=0.0 stop_seqs=None best_of=None frequency_penalty=None presence_penalty=None logit_bias=None seed=None do_sample=None top_k=None n=None logprobs=None top_logprobs=None parallel_tool_calls=None internal_tools=None max_tool_output=None cache_prompt=None reasoning_effort=None reasoning_tokens=None reasoning_summary=None reasoning_history=None response_schema=None extra_body=None height=None width=None num_inference_steps=None guidance_scale=None, model_args={}
+2025-11-18 02:43:43 - evalscope - INFO: Dump task config to ./outputs/20251118_024343/configs/task_config_3d61d5.yaml
+2025-11-18 02:43:43 - evalscope - INFO: {
+    "model": "deepseek-ai/DeepSeek-V3.2-Exp-silicon",
+    "model_id": "DeepSeek-V3.2-Exp-silicon",
+    "model_args": {},
+    "model_task": "text_generation",
+    "chat_template": null,
+    "datasets": [
+        "ifeval"
+    ],
+    "dataset_args": {
+        "ifeval": {
+            "name": "ifeval",
+            "dataset_id": "opencompass/ifeval",
+            "output_types": [
+                "generation"
+            ],
+            "subset_list": [
+                "default"
+            ],
+            "default_subset": "default",
+            "few_shot_num": 0,
+            "few_shot_random": false,
+            "train_split": null,
+            "eval_split": "train",
+            "prompt_template": "",
+            "few_shot_prompt_template": null,
+            "system_prompt": null,
+            "query_template": null,
+            "pretty_name": "IFEval",
+            "description": "IFEval is a benchmark for evaluating instruction-following language models, focusing on their ability to understand and respond to various prompts. It includes a diverse set of tasks and metrics to assess model performance comprehensively.",
+            "tags": [
+                "InstructionFollowing"
+            ],
+            "filters": null,
+            "metric_list": [
+                "prompt_level_strict",
+                "inst_level_strict",
+                "prompt_level_loose",
+                "inst_level_loose"
+            ],
+            "aggregation": "mean",
+            "shuffle": false,
+            "shuffle_choices": false,
+            "extra_params": {}
+        }
+    },
+    "dataset_dir": "/home/ubuntu/.cache/modelscope/hub/datasets",
+    "dataset_hub": "modelscope",
+    "repeats": 1,
+    "generation_config": {
+        "batch_size": 1,
+        "max_tokens": 2048,
+        "temperature": 0.0
+    },
+    "eval_type": "openai_api",
+    "eval_backend": "Native",
+    "eval_config": null,
+    "limit": null,
+    "eval_batch_size": 1,
+    "use_cache": null,
+    "rerun_review": false,
+    "work_dir": "./outputs/20251118_024343",
+    "ignore_errors": false,
+    "debug": false,
+    "seed": 42,
+    "api_url": "https://aifusion.newtouch.com/poc/v1",
+    "timeout": null,
+    "stream": null,
+    "judge_strategy": "auto",
+    "judge_worker_num": 1,
+    "judge_model_args": {},
+    "analysis_report": false
+}
