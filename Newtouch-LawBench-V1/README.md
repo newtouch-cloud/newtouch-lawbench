@@ -50,6 +50,8 @@ Newtouch-LawBench-V1 是一个面向中文法律场景的大语言模型评测�
 
 ## 数据集说明
 
+![Newtouch-LawBench-V1 数据集说明示意图](./assets/overall.png)
+
 Newtouch-LawBench-V1 当前包含 3 大类、共 10 个子任务，均以 `.jsonl` 文件形式存放于 `data/` 目录下。各任务的设计目标、数据来源与评测度量如下表所示：
 
 | 认知层次       | ID  | 任务名称         | 数据来源                                       | 度量标准        | 类型        |
