@@ -18,20 +18,36 @@ def read_jsonl(file_path: str) -> List[Dict]:
 
 
 def normalize_item(item: str) -> str:
-    """标准化条文项：移除末尾的款次部分，使其与无款次版本匹配"""
+    """
+    标准化条文项：
+    1. 去首尾空白
+    2. 移除末尾的款次部分（例如：第×款）
+    3. 去除所有空白字符（可选，看你需求，这里保留）
+    """
+    item = item.strip()
     # 使用正则移除末尾的“第[汉字数字]+款”
     # 汉字数字：零一二三四五六七八九十百千
     pattern = r'第[零一二三四五六七八九十百千]+款$'
-    normalized = re.sub(pattern, '', item.strip())
+    normalized = re.sub(pattern, '', item)
+    # 如需更激进的标准化（去掉所有空格），可打开下面一行
+    # normalized = re.sub(r'\s+', '', normalized)
     return normalized
 
 
 def parse_items(s: str) -> Set[str]:
-    """解析字符串为标准化条文项集合"""
+    """
+    解析字符串为标准化条文项集合
+
+    注意：
+    - 真实数据里分隔符可能是：
+      顿号“、”、中文逗号“，”、英文逗号“,”、分号“；;”、换行等
+    - 这里用正则一次性拆开，避免只按“、”导致整串被当成一项
+    """
     if not s:
         return set()
-    # 假设分隔符为“、”，拆分并标准化每个项
-    items = [item.strip() for item in s.split('、') if item.strip()]
+    # 用正则按多个分隔符拆分：顿号、中文逗号、英文逗号、分号、竖线、换行等
+    parts = re.split(r'[、，,；;|\n]+', s)
+    items = [p.strip() for p in parts if p.strip()]
     return {normalize_item(item) for item in items}
 
 
@@ -42,15 +58,15 @@ def calculate_f1_score(ground_truths: List[str], predictions: List[str]) -> Dict
     false_positive = 0
     false_negative = 0
     skipped_count = 0
-    
+
     # 详细记录
     details = []
-    
+
     for idx, (gt, pred) in enumerate(zip(ground_truths, predictions)):
         # 清理空格（移除upper，因为中文无大写）
         gt_clean = gt.strip()
         pred_clean = pred.strip()
-        
+
         if not gt_clean or not pred_clean:
             skipped_count += 1
             details.append({
@@ -66,19 +82,19 @@ def calculate_f1_score(ground_truths: List[str], predictions: List[str]) -> Dict
         else:
             gt_items: Set[str] = parse_items(gt_clean)
             pred_items: Set[str] = parse_items(pred_clean)
-            
+
             intersection = gt_items & pred_items
             tp = len(intersection)
             fp = len(pred_items - gt_items)
             fn = len(gt_items - pred_items)
-            
+
             true_positive += tp
             false_positive += fp
             false_negative += fn
-            
+
             # is_correct: 如果完全匹配（全召回且无多余）
             is_correct = (fn == 0 and fp == 0)
-            
+
             details.append({
                 'index': idx + 1,
                 'ground_truth': gt_clean,
@@ -91,16 +107,16 @@ def calculate_f1_score(ground_truths: List[str], predictions: List[str]) -> Dict
                 'gt_items': list(gt_items),
                 'pred_items': list(pred_items)
             })
-    
+
     valid_samples = total_samples - skipped_count
-    
+
     # 计算precision, recall, f1-score（基于项级）
     total_pred = true_positive + false_positive
     total_gt = true_positive + false_negative
     precision = (true_positive / total_pred) if total_pred > 0 else 0.0
     recall = (true_positive / total_gt) if total_gt > 0 else 0.0
     f1_score = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
-    
+
     return {
         'total_samples': total_samples,
         'valid_samples': valid_samples,
@@ -134,7 +150,7 @@ def format_results(results: Dict, filename: str) -> str:
     output.append(f"Recall: {results['recall']:.2f}%")
     output.append(f"F1-Score: {results['f1_score']:.2f}%")
     output.append("=" * 60)
-    
+
     return "\n".join(output)
 
 
@@ -144,7 +160,7 @@ def format_error_details(results: Dict) -> str:
     output.append("\n" + "-" * 60)
     output.append("错误样本详情（部分匹配样本视为错误，仅完全匹配为正确）")
     output.append("-" * 60)
-    
+
     error_count = 0
     for detail in results['details']:
         if not detail['correct'] and not detail['skipped']:
@@ -158,29 +174,29 @@ def format_error_details(results: Dict) -> str:
                 output.append(f"  GT项: {', '.join(detail['gt_items'])}")
             if detail['pred_items']:
                 output.append(f"  Pred项: {', '.join(detail['pred_items'])}")
-    
+
     if error_count == 0:
         output.append("\n没有错误样本！")
     else:
         output.append(f"\n共 {error_count} 个错误样本")
-    
+
     output.append("-" * 60)
-    
+
     return "\n".join(output)
 
 
 def append_to_log(log_file: Path, content: str, error_details: str, filename: str):
     """追加内容到日志文件"""
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    
+
     separator = "\n\n" + "█" * 80 + "\n"
     separator += f"█ 评估时间: {timestamp}\n"
     separator += f"█ 评估文件: {filename}\n"
     separator += "█" * 80 + "\n\n"
-    
+
     # 如果文件存在，追加内容；否则创建新文件
     mode = 'a' if log_file.exists() else 'w'
-    
+
     with open(log_file, mode, encoding='utf-8') as f:
         if mode == 'a':
             f.write(separator)
@@ -192,7 +208,7 @@ def append_to_log(log_file: Path, content: str, error_details: str, filename: st
 def append_to_csv(csv_file: Path, results: Dict, filename: str):
     """追加结果到CSV文件"""
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    
+
     # CSV表头
     headers = [
         '评估时间',
@@ -207,7 +223,7 @@ def append_to_csv(csv_file: Path, results: Dict, filename: str):
         'Recall (%)',
         'F1-Score (%)'
     ]
-    
+
     # 数据行
     row = [
         timestamp,
@@ -222,18 +238,18 @@ def append_to_csv(csv_file: Path, results: Dict, filename: str):
         f"{results['recall']:.2f}",
         f"{results['f1_score']:.2f}"
     ]
-    
+
     # 检查文件是否存在
     file_exists = csv_file.exists()
-    
+
     # 写入CSV
     with open(csv_file, 'a', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
-        
+
         if not file_exists:
             # 如果文件不存在，写入表头
             writer.writerow(headers)
-        
+
         # 写入数据行
         writer.writerow(row)
 
@@ -244,54 +260,54 @@ def main():
     parser.add_argument('--filename', type=str, default='pre-U-1.jsonl', help='要评估的文件名')
     parser.add_argument('--log_filename', type=str, default='evaluation.log', help='日志文件名')
     parser.add_argument('--show_errors', action='store_true', help='是否在控制台显示错误详情')
-    
+
     args = parser.parse_args()
-    
+
     # 构建完整文件路径
     input_file = Path(args.input_dir) / args.filename
     log_file = Path(args.input_dir) / args.log_filename
-    
+
     # 生成CSV文件名（与log文件同名，扩展名改为.csv）
     csv_file = log_file.with_suffix('.csv')
-    
+
     if not input_file.exists():
         print(f"错误: 文件不存在 - {input_file}")
         return
-    
+
     print(f"读取文件: {input_file}")
-    
+
     # 读取数据
     data = read_jsonl(str(input_file))
     print(f"共读取 {len(data)} 条数据\n")
-    
+
     # 提取ground_truth和model_response
     ground_truths = []
     predictions = []
-    
+
     for item in data:
         ground_truths.append(item.get('ground_truth', ''))
         # 删除model_response中的句号
         predictions.append(item.get('model_response', '').replace('。', ''))
-    
+
     # 计算F1-Score
     print("正在计算F1-Score...\n")
     results = calculate_f1_score(ground_truths, predictions)
-    
+
     # 格式化结果
     formatted_results = format_results(results, args.filename)
     error_details = format_error_details(results)
-    
+
     # 输出到控制台
     print(formatted_results)
-    
+
     # 如果指定了显示错误详情，输出到控制台
     if args.show_errors:
         print(error_details)
-    
+
     # 追加到日志文件
     append_to_log(log_file, formatted_results, error_details, args.filename)
     print(f"\n结果已追加到日志文件: {log_file}")
-    
+
     # 追加到CSV文件
     append_to_csv(csv_file, results, args.filename)
     print(f"结果已追加到CSV文件: {csv_file}")
