@@ -56,15 +56,15 @@ Newtouch-LawBench-V1 当前包含 3 大类、共 10 个子任务，均以 `.json
 
 | 认知层次       | ID  | 任务名称       | 度量标准     | 类型        |
 |----------------|-----|----------------|--------------|-------------|
-| 法律知识记忆   | M-1 | 法律概念识别   | 自定评估指标 | Generation  |
-|                | M-2 | 法律规则记忆   | 自定评估指标 | Generation  |
+| 法律知识记忆   | M-1 | 法律概念识别   | Rouge-L（Recall） | Generation  |
+|                | M-2 | 法律规则记忆   | Rouge-L（F1 Score） | Generation  |
 |                | M-3 | 法律时效知识   | 准确率       | SLC         |
 | 法律知识理解   | U-1 | 法律体系化理解 | F1-Score     | Generation  |
-|                | U-2 | 法律事实核验   | 自定评估指标 | Generation  |
+|                | U-2 | 法律事实核验   | Rouge-L（F1 Score） | Generation  |
 |                | U-3 | 法律要素识别   | F1-Score     | Extraction  |
 |                | U-4 | 争议焦点识别   | 准确率       | SLC         |
 | 法律知识应用   | A-1 | 多跳推理       | 准确率       | SLC         |
-|                | A-2 | 法律文书生成   | 自定评估指标 | Generation  |
+|                | A-2 | 法律文书生成   | Rouge-L（F1 Score） | Generation  |
 |                | A-3 | 法律咨询生成   | 准确率       | Generation  |
 
 ### 1. 法律知识记忆类
