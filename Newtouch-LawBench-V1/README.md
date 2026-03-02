@@ -2,8 +2,7 @@
 
 🤗 Hugging Face | 📑 Paper
 
-Newtouch-LawBench-V1 是一个面向中文法律场景的大语言模型评测基准，用于系统性衡量模型在法律知识、法律理解与法律应用等方面的综合能力。  
-本基准提供标准化的数据集与评测流程，帮助研究者与开发者客观比较不同模型在法律任务上的表现。
+Newtouch-LawBench-V1 是一个面向中文法律场景的大语言模型评测基准，用于系统性衡量模型在法律知识、法律理解与法律应用等方面的综合能力。本基准提供标准化的数据集与评测流程，帮助研究者与开发者客观比较不同模型在法律任务上的表现。
 
 ---
 
@@ -88,15 +87,13 @@ Newtouch-LawBench-V1 当前包含 3 大类、共 10 个子任务，均以 `.json
 ```bash
 .
 ├── data/              # 评测数据集，包含多个任务的 .jsonl 文件
-├── scripts/           # 评测与计分脚本（本地评测 / ModelScope API / 各任务评分）
 ├── output/            # 保存模型预测结果与最终评测报告
-└── readme.txt         # 原始命令示例与补充说明
+└── scripts/           # 评测与计分脚本（本地评测 / API / 各任务评分）
 ```
 
 - `data/`：存放各子任务的原始评测数据（`.jsonl` 格式）。
-- `scripts/`：包含模型推理脚本（本地 / 远程）及各任务的计分脚本。
 - `output/`：默认输出目录，用于保存模型预测与评估结果。
-- `readme.txt`：原始命令说明，部分任务的详细用法可参考此文件。
+- `scripts/`：包含模型推理脚本（本地 / 远程）及各任务的计分脚本。
 
 ---
 
@@ -110,7 +107,7 @@ Newtouch-LawBench-V1 当前包含 3 大类、共 10 个子任务，均以 `.json
 根据模型部署方式的不同，Newtouch-LawBench-V1 支持：
 
 - 本地模型评测（如本地部署的 LLM）；
-- 基于 ModelScope API 的在线模型评测。
+- 基于 API 的在线模型评测。
 
 下面分别说明两种方式的使用方法。
 
@@ -138,17 +135,17 @@ python scripts/Local_model_evaluation.py \
 
 ---
 
-### 2. ModelScope API 评测
+### 2. API 评测
 
-若模型部署在 [ModelScope](https://modelscope.cn/) 平台，可使用 `scripts/Modelscope_evaluation.py`：
+若使用在线 API，例如 [ModelScope](https://modelscope.cn/) 平台，可使用 `scripts/API_evaluation.py`：
 
 ```bash
-python scripts/Modelscope_evaluation.py \
+python scripts/API_evaluation.py \
     --input_dir ./data \
     --output_dir ./output/Qwen/Qwen3-Next-80B-A3B-Instruct \
     --model Qwen/Qwen3-Next-80B-A3B-Instruct \
     --base_url https://api-inference.modelscope.cn/v1 \
-    --api_key "在此处填入您的ModelScope Token" \
+    --api_key "在此处填入您的 API Key" \
     --max_retries 5 \
     --retry_delay 2.0 \
     --request_interval 1.0
@@ -156,9 +153,9 @@ python scripts/Modelscope_evaluation.py \
 
 关键参数说明：
 
-- `--model`：待评测模型在 ModelScope 上的 **模型 ID**（如 `Qwen/Qwen3-Next-80B-A3B-Instruct`）；
-- `--base_url`：ModelScope URL；
-- `--api_key`：ModelScope API 访问密钥；
+- `--model`：待评测模型在在线平台上的 **模型 ID**（如 `Qwen/Qwen3-Next-80B-A3B-Instruct`）；
+- `--base_url`：API URL；
+- `--api_key`：API 访问密钥；
 - `--max_retries`：当调用失败时的最大重试次数；
 - `--retry_delay`：两次重试之间的延时（秒）；
 - `--request_interval`：请求间隔时间（秒），用于控制 QPS。

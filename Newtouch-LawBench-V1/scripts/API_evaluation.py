@@ -175,9 +175,9 @@ def main():
     parser.add_argument('--base_url', type=str, default='https://api-inference.modelscope.cn/v1', 
                         help='API Base URL')
     parser.add_argument('--api_key', type=str, default='ms-0aed5c13-36ad-45bb-ad12-178728e435f8',
-                        help='API Key (ModelScope Token)')
+                        help='API Key')
     parser.add_argument('--model', type=str, default='Qwen/Qwen3-Next-80B-A3B-Instruct',
-                        help='模型ID (ModelScope Model-Id)')
+                        help='模型ID')
     parser.add_argument('--max_retries', type=int, default=3, help='API调用最大重试次数')
     parser.add_argument('--retry_delay', type=float, default=1.0, help='重试延迟(秒)')
     parser.add_argument('--request_interval', type=float, default=0.5, help='每次请求间隔(秒)')
