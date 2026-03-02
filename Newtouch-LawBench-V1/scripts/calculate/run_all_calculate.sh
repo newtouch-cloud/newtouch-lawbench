@@ -1,9 +1,11 @@
 #!/bin/bash
 # Script to run all calculate_M, calculate_U, and calculate_A scripts in sequence
-# Usage: ./run_all_calculate.sh
+# Usage: ./run_all_calculate.sh MODEL_OUTPUT_PATH
+# Example: ./scripts/calculate/run_all_calculate.sh ./output/deepseek-ai/DeepSeek-V3.2-Exp-silicon
 
-INPUT_DIR="/home/ubuntu/Newtouch-LawBench-V1/output/prediction/test"
-BASE_DIR="/home/ubuntu/Newtouch-LawBench-V1/scripts/calculate"
+INPUT_DIR=$1                    # 模型输出路径
+BASE_DIR='./scripts/calculate'  # 评测脚本路径
+# BASE_DIR=$2
 
 echo "Starting sequential execution of calculate scripts..."
 echo "Input directory: $INPUT_DIR"
@@ -13,7 +15,7 @@ echo "========================================"
 # Run calculate_M-1.py
 echo "Running calculate_M-1.py..."
 export HF_ENDPOINT=https://hf-mirror.com
-python "$BASE_DIR/calculate_M-1.py" --eval "$INPUT_DIR/pre-M-1.jsonl" --out_dir "$INPUT_DIR/M1" --progress_every 50
+python "$BASE_DIR/calculate_M-1.py" --input_dir "$INPUT_DIR/pre-M-1.jsonl"
 if [ $? -eq 0 ]; then
     echo "calculate_M-1.py completed successfully."
 else
@@ -24,7 +26,7 @@ fi
 # Run calculate_M-2.py
 echo "Running calculate_M-2.py..."
 export HF_ENDPOINT=https://hf-mirror.com
-python "$BASE_DIR/calculate_M-2.py" --eval "$INPUT_DIR/pre-M-2.jsonl" --out_dir "$INPUT_DIR/M2" --progress_every 50
+python "$BASE_DIR/calculate_M-2.py" --input_dir "$INPUT_DIR/pre-M-2.jsonl"
 if [ $? -eq 0 ]; then
     echo "calculate_M-2.py completed successfully."
 else
@@ -58,7 +60,7 @@ fi
 # Run calculate_U-2.py
 echo "Running calculate_U-2.py..."
 export HF_ENDPOINT=https://hf-mirror.com
-python "$BASE_DIR/calculate_U-2.py" --eval "$INPUT_DIR/pre-U-2.jsonl" --out_dir "$INPUT_DIR/U2" --progress_every 50
+python "$BASE_DIR/calculate_U-2.py" --input_dir "$INPUT_DIR/pre-U-2.jsonl"
 if [ $? -eq 0 ]; then
     echo "calculate_U-2.py completed successfully."
 else
@@ -102,7 +104,7 @@ fi
 # Run calculate_A-2.py
 echo "Running calculate_A-2.py..."
 export HF_ENDPOINT=https://hf-mirror.com
-python "$BASE_DIR/calculate_A-2.py" --eval "$INPUT_DIR/pre-A-2.jsonl" --out_dir "$INPUT_DIR/pre-A-2" --progress_every 50
+python "$BASE_DIR/calculate_A-2.py" --input_dir "$INPUT_DIR/pre-A-2.jsonl"
 if [ $? -eq 0 ]; then
     echo "calculate_A-2.py completed successfully."
 else
