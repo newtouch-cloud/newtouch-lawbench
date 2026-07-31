@@ -1,246 +1,237 @@
-# Newtouch-LawBench-V1：法律大模型评测基准
+# Newtouch-LawBench
 
-🤗 Hugging Face | 📑 Paper
+Newtouch-LawBench is a diagnostic benchmark for evaluating large language models in Chinese statutory-law settings. It organizes legal capability into three cognitive levels—memorization, understanding, and application—and contains 7,673 instances across ten tasks.
 
-Newtouch-LawBench-V1 是一个面向中文法律场景的大语言模型评测基准，用于系统性衡量模型在法律知识、法律理解与法律应用等方面的综合能力。本基准提供标准化的数据集与评测流程，帮助研究者与开发者客观比较不同模型在法律任务上的表现。
+![Newtouch-LawBench framework](assets/benchmark_framework.png)
 
----
+## Benchmark Tasks
 
-## 数据集说明
+| Level | ID | Task | Instances | Metric | Paradigm |
+|---|---|---|---:|---|---|
+| Memorization (L1) | M-1 | Legal Concept Identification | 500 | ROUGE-L Recall | Generation |
+| Memorization (L1) | M-2 | Legal Rule Memorization | 2,000 | ROUGE-L F1 | Generation |
+| Memorization (L1) | M-3 | Temporal-Anchor Legal Facts | 300 | Accuracy | Single-label classification |
+| Understanding (L2) | U-1 | Statutory Basis Extraction | 300 | F1 | Generation |
+| Understanding (L2) | U-2 | Legal Fact Verification | 1,000 | ECLQS | Generation |
+| Understanding (L2) | U-3 | Legal Element Extraction | 1,000 | F1 | Extraction |
+| Understanding (L2) | U-4 | Disputed Issue Identification | 1,000 | Accuracy | Single-label classification |
+| Application (L3) | A-1 | Multi-hop Reasoning | 945 | Accuracy | Single-label classification |
+| Application (L3) | A-2 | Legal Document Generation | 200 | ECLQS | Generation |
+| Application (L3) | A-3 | Criminal Charge Prediction | 428 | Exact-match Accuracy | Constrained generation |
 
-![Newtouch-LawBench-V1 数据集说明示意图](./assets/overall.png)
+Each task is stored as a JSONL file under `data/`. The `question` field contains the complete task instruction and input, and the `answer` field contains the reference answer.
 
-Newtouch-LawBench-V1 当前包含 3 大类、共 10 个子任务，均以 `.jsonl` 文件形式存放于 `data/` 目录下。各任务的设计目标、数据来源与评测度量如下表所示：
+## Evaluation Metrics
 
-| 认知层次       | ID  | 任务名称       | 度量标准     | 类型        |
-|----------------|-----|----------------|--------------|-------------|
-| 法律知识记忆   | M-1 | 法律概念识别   | Rouge-L（Recall） | Generation  |
-|                | M-2 | 法律规则记忆   | Rouge-L（F1 Score） | Generation  |
-|                | M-3 | 时点锚定法律事实  | 准确率       | SLC         |
-| 法律知识理解   | U-1 | 法条依据提取  | F1-Score     | Generation  |
-|                | U-2 | 法律事实核验   | Rouge-L（F1 Score） | Generation  |
-|                | U-3 | 法律要素识别   | F1-Score     | Extraction  |
-|                | U-4 | 争议焦点识别   | 准确率       | SLC         |
-| 法律知识应用   | A-1 | 多跳推理       | 准确率       | SLC         |
-|                | A-2 | 法律文书生成   | Rouge-L（F1 Score） | Generation  |
-|                | A-3 | 罪名预测  | 准确率       | Generation  |
+M-1 and M-2 use character-level ROUGE-L. M-3, U-4, and A-1 use exact single-label accuracy after deterministic normalization. U-1 uses set-based F1 over statutory references. U-3 uses field-level matching with task-specific normalization. A-3 uses normalized exact-match accuracy.
 
-### 1. 法律知识记忆类
+U-2 and A-2 use the Expert-Calibrated Legal Quality Score (ECLQS). The evaluator assigns six task-specific dimension scores on a 0–10 scale. The dimensions are aggregated using non-negative weights fitted from scores provided by 17 participating judges, then mapped to a 0–100 scale. The selected evaluator is `doubao-seed-2-0-pro-260215`.
 
-考察模型对条文、概念等法律基础知识的**记忆与再现能力**，对应文件：
+The released ECLQS summaries are provided in:
 
-- `M-1.jsonl`
-- `M-2.jsonl`
-- `M-3.jsonl`
+- `results/eclqs/dimension_weights_and_bootstrap.csv`
+- `results/eclqs/calibration_diagnostics.csv`
+- `results/eclqs/evaluator_selection_summary.csv`
 
-### 2. 法律知识理解类
+## Installation
 
-考察模型对法律文本、案例要点等内容的**理解与归纳能力**，对应文件：
-
-- `U-1.jsonl`
-- `U-2.jsonl`
-- `U-3.jsonl`
-- `U-4.jsonl`
-
-### 3. 法律知识应用类
-
-考察模型在具体情境下对法律规则的**推理与适用能力**，对应文件：
-
-- `A-1.jsonl`
-- `A-2.jsonl`
-- `A-3.jsonl`
-
-> 说明：每个 `.jsonl` 文件代表一个独立评测任务，其格式及字段含义可参考 `data/` 目录中的示例与脚本实现。
-
----
-
-## 基准整体表现
-
-![Newtouch-LawBench-V1 评测结果示意图](./assets/results.png)
-
-下表展示了多个主流大模型在 Newtouch-LawBench-V1 上的表现（分数范围为 0–100）：
-| 模型名称 | M-1(F1 Score) | M-1 (Precision) | M-1 (Recall) | M-2(F1 Score) | M-2 (Precision) | M-2 (Recall) | M-3 (准确率) | U-1(F1 Score) | U-1 (Precision) | U-1 (Recall) | U-2(F1 Score) | U-2 (Precision) | U-2 (Recall) | U-3(F1 Score) | U-3 (Precision) | U-3 (Recall) | U-4 (准确率) | A-1 (准确率) | A-2 (F1 Score) | A-2 (Precision) | A-2 (Recall) | A-3 (准确率) | 均分 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| inclusionAI/Ling-mini-2.0 | 8.91 | 5.01 | 71.83 | 22.59 | 25.38 | 26.21 | 3.33 | 17.66 | 11.49 | 38.14 | 19.76 | 16.25 | 28.67 | 80.60 | 80.32 | 80.88 | 36.70 | 30.16 | 18.82 | 19.86 | 23.74 | 47.90 | 38.82 |
-| inclusionAI/Ling-flash-2.0 | 4.94 | 2.57 | 77.65 | 26.90 | 27.02 | 36.31 | 56.67 | 49.35 | 72.91 | 37.30 | 15.95 | 10.44 | 37.07 | 66.59 | 66.59 | 66.60 | 48.20 | 72.28 | 18.76 | 17.32 | 26.43 | 55.61 | 54.22 |
-| xiaomi-mimo | 7.11 | 3.82 | 77.16 | 34.90 | 32.91 | 43.56 | 56.67 | 52.32 | 40.01 | 75.58 | 17.68 | 13.32 | 30.09 | 66.73 | 66.69 | 66.76 | 46.60 | 56.25 | 17.49 | 16.80 | 23.69 | 56.93 | 53.64 |
-| zai-org/GLM-4.5-Air | 4.77 | 2.47 | 82.17 | 32.24 | 34.44 | 36.46 | 61.33 | 71.15 | 76.90 | 66.20 | 13.98 | 8.83 | 36.73 | 90.60 | 90.61 | 90.59 | 47.60 | 65.40 | 17.34 | 13.78 | 32.49 | 59.35 | 60.13 |
-| Qwen/qwen-long | 8.55 | 4.58 | 77.08 | 46.26 | 47.95 | 49.75 | 92.67 | 66.55 | 87.21 | 53.80 | 18.93 | 13.76 | 32.85 | 90.75 | 90.70 | 90.79 | 51.40 | 80.85 | 17.28 | 14.78 | 28.37 | 61.21 | 67.00 |
-| Qwen/Qwen3-Next-80B-A3B-Instruct | 7.93 | 4.23 | 77.71 | 43.62 | 47.34 | 45.71 | 79.67 | 72.10 | 86.95 | 61.58 | 18.89 | 13.62 | 33.20 | 88.72 | 88.66 | 88.77 | 57.20 | 77.99 | 19.78 | 20.14 | 26.02 | 58.18 | 65.98 |
-| Qwen/Qwen3-30B-A3B-Instruct-2507 | 9.55 | 5.16 | 76.60 | 33.36 | 37.39 | 35.39 | 69.33 | 81.89 | 62.93 | 71.17 | 20.38 | 15.56 | 31.72 | 88.67 | 88.50 | 88.85 | 48.70 | 69.95 | 19.27 | 20.92 | 24.68 | 59.35 | 63.06 |
-| Qwen/Qwen2.5-72B-Instruct-128K | 16.38 | 9.54 | 71.31 | 34.62 | 35.87 | 39.53 | 83.33 | 70.52 | 74.45 | 66.99 | 20.52 | 20.15 | 22.49 | 91.07 | 90.99 | 91.16 | 55.30 | 73.33 | 21.33 | 24.63 | 23.62 | 51.64 | 63.66 |
-| Qwen/Qwen2.5-32B-Instruct | 20.87 | 12.96 | 66.17 | 34.22 | 37.54 | 36.70 | 85.67 | 65.64 | 83.87 | 53.92 | 20.43 | 23.61 | 19.21 | 91.06 | 90.95 | 91.18 | 55.70 | 75.24 | 20.87 | 28.04 | 20.18 | 52.10 | 63.01 |
-| Qwen/Qwen2.5-14B-Instruct | 23.24 | 14.91 | 65.51 | 30.81 | 30.34 | 36.50 | 73.33 | 63.95 | 69.51 | 59.21 | 20.32 | 24.27 | 18.75 | 90.59 | 90.48 | 90.70 | 65.60 | 67.62 | 16.79 | 29.33 | 16.46 | 52.10 | 60.74 |
-| Qwen/Qwen2.5-72B-Instruct-128K | 19.03 | 11.42 | 67.27 | 24.09 | 25.18 | 28.51 | 44.00 | 57.79 | 70.63 | 48.90 | 20.13 | 22.25 | 19.68 | 88.10 | 88.31 | 88.20 | 45.60 | 61.59 | 21.27 | 26.66 | 22.11 | 53.74 | 53.73 |
-| Kimi/Kimi-K2-Instruct-0905 | 11.66 | 6.58 | 70.17 | 55.73 | 60.97 | 55.65 | 92.00 | 80.36 | 88.59 | 73.52 | 21.74 | 20.46 | 26.24 | 90.98 | 90.93 | 91.04 | 58.50 | 82.86 | 18.18 | 16.09 | 27.98 | 60.75 | 70.14 |
-| Kimi/kimi-k2.5 | 12.62 | 7.17 | 66.09 | 55.29 | 56.92 | 58.30 | 98.00 | 51.31 | 41.17 | 68.06 | 19.83 | 18.49 | 23.13 | 88.10 | 88.02 | 88.17 | 70.60 | 85.61 | 19.28 | 17.91 | 27.03 | 64.95 | 68.78 |
-| deepseek-ai/DeepSeek-V3.2-Exp-silicon | 8.76 | 4.90 | 76.72 | 44.88 | 47.17 | 48.10 | 90.33 | 72.67 | 90.08 | 60.90 | 17.60 | 12.59 | 33.01 | 61.31 | 61.25 | 61.37 | 50.00 | 76.61 | 18.87 | 17.32 | 29.32 | 62.62 | 63.51 |
-
-> 注：以上结果仅为示例/当前版本的评测结果，具体数值可能随基准、模型版本或评测配置的更新而调整。
-
----
-
-## 目录结构
-
-项目根目录结构如下：
+The final experiments used Python 3.12.12 with the package versions recorded in `environment/requirements-lock.txt`.
 
 ```bash
-.
-├── data/              # 评测数据集，包含多个任务的 .jsonl 文件
-├── output/            # 保存模型预测结果与最终评测报告
-└── scripts/           # 评测与计分脚本（本地评测 / API / 各任务评分）
+python -m venv .venv
+source .venv/bin/activate
+pip install -r environment/requirements-lock.txt
 ```
 
-- `data/`：存放各子任务的原始评测数据（`.jsonl` 格式）。
-- `output/`：默认输出目录，用于保存模型预测与评估结果。
-- `scripts/`：包含模型推理脚本（本地 / 远程）及各任务的计分脚本。
+## Model Inference
 
----
+Newtouch-LawBench provides two inference entry points:
 
-## 使用方法概览
+- `scripts/API_evaluation.py` for hosted OpenAI-compatible APIs;
+- `scripts/Local_model_evaluation.py` for self-hosted OpenAI-compatible endpoints, including vLLM.
 
-评测流程主要分为两步：
+The two scripts use the same command-line interface, request format, generation settings, timeout handling, retry policy, output schema, and file-naming rules. The separate entry points are retained only to make hosted and self-hosted evaluation workflows explicit.
 
-1. **模型推理**：对基准数据集进行问答，生成模型预测结果；
-2. **计算得分**：基于预测结果和标准答案，计算各任务及整体评测指标。
+### Unified Inference Configuration
 
-根据模型部署方式的不同，Newtouch-LawBench-V1 支持：
+| Setting | Value |
+|---|---|
+| System message | `You are a helpful assistant.` |
+| Temperature | `0.1` |
+| Maximum generated tokens | `4096` |
+| Streaming | Enabled |
+| Default maximum retries | `3` |
+| Default retry delay | `1.0` second |
+| Default request interval | `0.5` second |
+| Default per-sample timeout | `120` seconds |
 
-- 本地模型评测（如本地部署的 LLM）；
-- 基于 API 的在线模型评测。
+The generation settings above are fixed in both scripts to preserve a consistent evaluation protocol. When a streaming response exceeds the configured timeout, the script stops reading the stream, preserves the content received up to that point, and marks the response with `[TRUNCATED_BY_TIMEOUT]`.
 
-下面分别说明两种方式的使用方法。
+### Common Command-Line Parameters
 
-## 一、模型推理
+| Parameter | Required | Default or environment variable | Description |
+|---|---:|---|---|
+| `--input_dir` | Yes | — | Directory containing benchmark JSONL files. |
+| `--output_dir` | Yes | — | Directory in which prediction JSONL files are written. |
+| `--base_url` | Yes unless set by environment | `OPENAI_BASE_URL` | OpenAI-compatible API base URL, normally ending in `/v1`. |
+| `--api_key` | No | `OPENAI_API_KEY`; otherwise `EMPTY` | API key. Self-hosted endpoints that do not authenticate may use `EMPTY`. |
+| `--model` | Yes unless set by environment | `MODEL_NAME` | Exact model identifier exposed by the endpoint. |
+| `--max_retries` | No | `3` | Maximum number of attempts for each sample. |
+| `--retry_delay` | No | `1.0` | Delay in seconds between retry attempts. |
+| `--request_interval` | No | `0.5` | Delay in seconds between completed samples. |
+| `--timeout` | No | `120` | Maximum streaming time in seconds for one sample. |
 
-### 1. 本地模型评测
-
-若模型已在本地环境中部署，可使用 `scripts/Local_model_evaluation.py`：
-
-```bash
-python scripts/Local_model_evaluation.py \
-    --input_dir ./data \
-    --output_dir ./output/<model_name> \
-    --api_url http://localhost:8020/v1/chat/completions
-```
-
-参数说明：
-
-- `--input_dir`：评测数据所在目录，通常为 `./data`；
-- `--output_dir`：模型预测结果输出目录，如 `./output/<model_name>`；
-- `--api_url`：部署模型的URL，如 `http://localhost:8020/v1/chat/completions`；
-  - 运行完成后，会在该目录下生成形如 `pre-*.jsonl` 的预测文件（与任务文件一一对应）。
-
-> 提示：你可以根据实际情况，在 `Local_model_evaluation.py` 中自定义本地模型的加载与推理逻辑（如调用不同框架 / 模型接口）。
-
----
-
-### 2. API 评测
-
-若使用在线 API，例如 [ModelScope](https://modelscope.cn/) 平台，可使用 `scripts/API_evaluation.py`：
+### Hosted OpenAI-Compatible API
 
 ```bash
+export OPENAI_BASE_URL="https://<provider>/v1"
+export OPENAI_API_KEY="<api-key>"
+export MODEL_NAME="<exact-model-identifier>"
+
 python scripts/API_evaluation.py \
-    --input_dir ./data \
-    --output_dir ./output/Qwen/Qwen3-Next-80B-A3B-Instruct \
-    --model Qwen/Qwen3-Next-80B-A3B-Instruct \
-    --base_url https://api-inference.modelscope.cn/v1 \
-    --api_key "在此处填入您的 API Key" \
-    --max_retries 5 \
-    --retry_delay 2.0 \
-    --request_interval 1.0
+  --input_dir ./data \
+  --output_dir ./output/<model-name> \
+  --base_url "$OPENAI_BASE_URL" \
+  --api_key "$OPENAI_API_KEY" \
+  --model "$MODEL_NAME" \
+  --max_retries 3 \
+  --retry_delay 1.0 \
+  --request_interval 0.5 \
+  --timeout 120
 ```
 
-关键参数说明：
+### Self-Hosted vLLM or Other Local Endpoint
 
-- `--model`：待评测模型在在线平台上的 **模型 ID**（如 `Qwen/Qwen3-Next-80B-A3B-Instruct`）；
-- `--base_url`：API URL；
-- `--api_key`：API 访问密钥；
-- `--max_retries`：当调用失败时的最大重试次数；
-- `--retry_delay`：两次重试之间的延时（秒）；
-- `--request_interval`：请求间隔时间（秒），用于控制 QPS。
-
-运行结束后，同样会在 `--output_dir` 下生成各任务的 `pre-*.jsonl` 预测文件。
-
----
-
-## 二、计算得分
-
-完成模型推理后，`output/<model_name>` 目录中应包含若干个 `pre-*.jsonl` 文件，每个文件对应一个评测任务的模型预测结果。之后可以使用项目提供的计分脚本计算得分。
-
-### 1. 一键计算所有任务得分
-
-项目提供 `scripts/calculate/run_all_calculate.sh` 脚本，可自动遍历预测文件并调用对应任务的评估脚本：
+Start an OpenAI-compatible model server and use its API base URL and exact served model identifier. For an endpoint that does not require authentication, set the API key to `EMPTY`.
 
 ```bash
-./scripts/calculate/run_all_calculate.sh ./output/<model_name>
+export OPENAI_BASE_URL="http://<host>:<port>/v1"
+export OPENAI_API_KEY="EMPTY"
+export MODEL_NAME="<exact-served-model-identifier>"
+
+python scripts/Local_model_evaluation.py \
+  --input_dir ./data \
+  --output_dir ./output/<model-name> \
+  --base_url "$OPENAI_BASE_URL" \
+  --api_key "$OPENAI_API_KEY" \
+  --model "$MODEL_NAME" \
+  --max_retries 3 \
+  --retry_delay 1.0 \
+  --request_interval 0.5 \
+  --timeout 120
 ```
 
-关键参数说明：
-- `./output/<model_name>`：模型预测结果输出目录。
+The `--base_url` value must identify the API root, such as `http://127.0.0.1:8000/v1`, rather than the full `/chat/completions` route.
 
-默认行为：
+Both inference scripts process all JSONL files found in `--input_dir` and generate `pre-<task>.jsonl` prediction files in the selected output directory. API URLs, credentials, and model identifiers may be supplied either through the command line or through the environment variables shown above.
 
-- 扫描 `./output/<model_name>` 目录下的 `pre-*.jsonl` 文件；
-- 为每个任务调用相应的 `calculate_*.py` 或专用评估脚本；
-- 将结果写入对应输出目录（如 `output/<model_name>/M1/` 等）。
+## Scoring
 
-> 若你修改了输出目录结构或文件命名，请同步更新 `run_all_calculate.sh` 中的路径配置。
+U-2 and A-2 require an OpenAI-compatible evaluator endpoint:
 
----
+```bash
+export JUDGE_API_URL="https://<provider>/v1/chat/completions"
+export JUDGE_API_KEY="<api-key>"
+export JUDGE_MODEL="doubao-seed-2-0-pro-260215"
+```
 
-### 2. 手动计算单个任务得分
+Run all ten scoring scripts sequentially:
 
-你也可以只对单一任务进行评估。例如，对记忆任务 **M-2** 计算得分：
+```bash
+bash scripts/calculate/run_all_calculate.sh ./output/<model-name>
+```
+
+Individual tasks can also be scored directly:
 
 ```bash
 python scripts/calculate/calculate_M-2.py \
-    --input_dir ./output/<model_name>
+  --input_dir ./output/<model-name>/pre-M-2.jsonl
+
+python scripts/calculate/calculate_U-2.py \
+  --input_dir ./output/<model-name>/pre-U-2.jsonl
 ```
 
-- `--input_dir`：包含 `pre-M-2.jsonl` 的预测结果目录。
----
+For U-2 and A-2, the scoring output includes dimension-level scores, the weighted instance score, the evaluator identifier, the weight version, the raw evaluator response, and any error record.
 
-## 评测结果与指标
+## Reported Results
 
-评估完成后，脚本会在输出目录中生成如下结果文件（以 M-1 为例）：
+The complete task-level results for all 14 evaluated models are available in `results/benchmark_results.csv`. Macro Overall is the task-balanced average across the ten tasks. Instance-Weighted Overall weights each task by its number of benchmark instances.
 
-- 任务级结果目录：`output/prediction/<model_name>/M1/`
-  - `report.csv`：该任务下各样本或子指标的详细得分；
-  - `scored_predictions.jsonl`：附有评分信息的预测结果。
-- 汇总结果文件（示例）：`evaluation.csv`
-  - 汇总所有任务与维度的最终得分；可用于与其他模型进行统一对比。
+| Model | Macro Overall | Instance-Weighted Overall |
+|---|---:|---:|
+| Kimi-K2-Instruct-0905 | 76.13 | 71.80 |
+| Kimi-K2.5 | 74.68 | 72.15 |
+| Qwen-Long | 74.43 | 69.01 |
+| Qwen3-next-80b-a3b-instruct | 72.41 | 67.45 |
+| DeepSeek-V3.2 | 69.47 | 63.17 |
+| Qwen3-30B-A3B | 68.58 | 61.94 |
+| GLM-4.5-Air | 67.77 | 61.03 |
+| Qwen2.5-72B-Instruct | 66.55 | 61.02 |
+| Qwen2.5-32B-Instruct | 64.35 | 59.83 |
+| Ling-flash-2.0 | 62.43 | 56.57 |
+| Qwen2.5-14B-Instruct | 61.17 | 58.09 |
+| Xiaomi-Mimo | 59.26 | 54.78 |
+| Qwen2.5-7B-Instruct | 55.68 | 51.64 |
+| Ling-mini-2.0 | 44.59 | 43.89 |
 
----
+![Capability radar](assets/capability_radar.png)
 
-## 环境与依赖
+![Qwen2.5 scaling trends](assets/scaling_trends.png)
 
-项目依赖的主要环境包括但不限于：
+## Repository Structure
 
-- Python 3.8+
-- 常用科学计算与 NLP 相关依赖包（具体请参考 `scripts/` 中各脚本的 `import`）
-
-建议创建独立虚拟环境，并在项目根目录下执行：
-
-```bash
-pip install -r requirements.txt
+```text
+.
+├── assets/
+├── data/
+├── environment/
+│   ├── requirements-lock.txt
+│   └── runtime.txt
+├── results/
+│   ├── benchmark_results.csv
+│   └── eclqs/
+│       ├── calibration_diagnostics.csv
+│       ├── dimension_weights_and_bootstrap.csv
+│       └── evaluator_selection_summary.csv
+├── scripts/
+│   ├── API_evaluation.py
+│   ├── Local_model_evaluation.py
+│   └── calculate/
+├── LICENSE.txt
+├── README.md
+└── requirements.txt
 ```
 
----
+## Reproducibility Notes
 
-## 引用与致谢
+- `API_evaluation.py` and `Local_model_evaluation.py` use the same request and generation protocol. Results from hosted and self-hosted endpoints remain comparable only when the served model implementation and exact model identifier are also equivalent.
+- API URLs, credentials, and model identifiers are supplied at runtime and are not embedded in the repository.
+- Provider-side and self-hosted model implementations may change over time. Record the exact model identifier, serving configuration, software version, and access date for each evaluation.
+- The main results use task-balanced Macro Overall for capability profiling. Instance-weighted scores are provided as a supplementary aggregate.
+- The ECLQS calibration files contain aggregate statistics only; individual judge identities and per-judge raw scores are not released.
 
-如果本项目对你的研究或产品开发有帮助，欢迎在论文或报告中引用 Newtouch-LawBench-V1，并在相关材料中注明：
+## Citation
 
-> 本工作基于 Newtouch-LawBench-V1 法律大模型评测基准进行评测。
+```bibtex
+@misc{lin2026newtouchlawbench,
+  title  = {Diagnosing Chinese Legal LLMs Across Memorization, Understanding, and Application: The Newtouch-LawBench Benchmark},
+  author = {Lin, Ruochen and Zhang, Lekang and Wang, Hao and Liao, Xinyu and Lu, Zexin and Su, Yijie},
+  year   = {2026},
+  url    = {https://github.com/newtouch-cloud/newtouch-lawbench}
+}
+```
 
-同时，感谢社区在法律 NLP、法律智能体和大模型评测方向的相关开源工作，为本基准的设计与实现提供了重要参考。
+## License
 
----
+Newtouch-LawBench uses a repository-level dual-license structure:
 
-## 反馈与贡献
+- Source code and software-related files, including `scripts/`, `environment/`, `requirements.txt`, and `.gitignore`, are licensed under the Apache License 2.0.
+- Benchmark data, annotations, documentation, figures, and aggregate results in `data/`, `results/`, `assets/`, and `README.md` are licensed under the Creative Commons Attribution 4.0 International License, but only to the extent that the Newtouch-LawBench Authors and Contributors own or are authorized to license the applicable rights.
+- Third-party materials remain subject to their original licenses and terms and are not relicensed by this repository.
+- The licenses do not grant permission to process personal information unlawfully or to infringe privacy, publicity, confidentiality, trademark, or other rights.
 
-- 如在使用过程中遇到问题，欢迎通过 Issue / 邮件等方式反馈；
-- 欢迎提交 Pull Request 以完善数据集、增加新任务或改进评测脚本。
+The requested attribution for licensed benchmark materials is:
 
-我们期待与社区共同推动法律人工智能技术的透明评测与健康发展。
+> Newtouch-LawBench, Newtouch-LawBench Authors and Contributors, 2026, licensed under CC BY 4.0.
+
+The complete license notice and the full texts of Apache License 2.0 and CC BY 4.0 are provided in [`LICENSE.txt`](LICENSE.txt).

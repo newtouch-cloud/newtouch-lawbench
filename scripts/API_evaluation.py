@@ -3,9 +3,137 @@ from openai import OpenAI
 from typing import List, Dict
 import argparse
 import time
+import signal
 import sys
 import os
 from pathlib import Path
+
+
+
+
+
+def _safe_extract_openai_obj_content(resp_obj):
+    """
+    兼容 OpenAI SDK 对象 / dict 返回。
+    目的：避免 choices[0] 报 IndexError 时只看到 list index out of range，
+    而是打印出真实响应结构。
+    """
+    # dict 格式
+    if isinstance(resp_obj, dict):
+        if resp_obj.get("error"):
+            raise RuntimeError(f"API返回error: {resp_obj.get('error')}; 完整返回前2000字符={repr(resp_obj)[:2000]}")
+        choices = resp_obj.get("choices")
+        if not isinstance(choices, list) or len(choices) == 0:
+            raise RuntimeError(f"API返回choices为空或不存在; 完整返回前2000字符={repr(resp_obj)[:2000]}")
+        first = choices[0]
+        if isinstance(first, dict):
+            msg = first.get("message")
+            if isinstance(msg, dict) and msg.get("content") is not None:
+                return str(msg.get("content"))
+            if first.get("text") is not None:
+                return str(first.get("text"))
+        raise RuntimeError(f"choices[0]结构异常; choices[0]={repr(first)[:2000]}")
+
+    # OpenAI SDK / pydantic object 格式
+    choices = getattr(resp_obj, "choices", None)
+    if choices is None:
+        raise RuntimeError(f"API响应对象没有choices字段; 类型={type(resp_obj)}; 内容前2000字符={repr(resp_obj)[:2000]}")
+
+    try:
+        n = len(choices)
+    except Exception:
+        n = None
+
+    if n == 0:
+        raise RuntimeError(f"API响应choices为空; 类型={type(resp_obj)}; 内容前2000字符={repr(resp_obj)[:2000]}")
+
+    try:
+        first = choices[0]
+    except Exception as e:
+        raise RuntimeError(f"读取choices[0]失败: {type(e).__name__}: {e}; choices={repr(choices)[:2000]}")
+
+    msg = getattr(first, "message", None)
+    if msg is not None:
+        content = getattr(msg, "content", None)
+        if content is not None:
+            return str(content)
+
+        # 有些模型把内容放 reasoning_content，兜底读一下
+        reasoning_content = getattr(msg, "reasoning_content", None)
+        if reasoning_content is not None:
+            return str(reasoning_content)
+
+    text = getattr(first, "text", None)
+    if text is not None:
+        return str(text)
+
+    raise RuntimeError(
+        f"choices[0]里没有 message.content / reasoning_content / text; "
+        f"choices[0]={repr(first)[:2000]}; 完整响应前2000字符={repr(resp_obj)[:2000]}"
+    )
+
+def _safe_extract_api_content(response):
+    """
+    从 OpenAI-compatible response 中安全提取 content。
+    如果返回异常，抛出带原始响应的 RuntimeError，避免只看到 IndexError。
+    """
+    try:
+        status_code = getattr(response, "status_code", None)
+        text = getattr(response, "text", "")
+        data = response.json()
+    except Exception as e:
+        raise RuntimeError(f"API响应不是合法JSON: {type(e).__name__}: {e}; 原始响应前2000字符={repr(getattr(response, 'text', '')[:2000])}")
+
+    if isinstance(data, dict) and data.get("error"):
+        raise RuntimeError(f"API返回error: {data.get('error')}; HTTP状态={status_code}; 原始响应前2000字符={repr(text[:2000])}")
+
+    choices = data.get("choices") if isinstance(data, dict) else None
+    if not isinstance(choices, list) or len(choices) == 0:
+        raise RuntimeError(f"API返回choices为空或不存在; HTTP状态={status_code}; 原始响应前2000字符={repr(text[:2000])}")
+
+    first = choices[0]
+    if not isinstance(first, dict):
+        raise RuntimeError(f"choices[0]不是dict: {repr(first)[:1000]}; 原始响应前2000字符={repr(text[:2000])}")
+
+    message = first.get("message")
+    if isinstance(message, dict) and message.get("content") is not None:
+        return str(message.get("content"))
+
+    if first.get("text") is not None:
+        return str(first.get("text"))
+
+    raise RuntimeError(f"choices[0]里没有message.content或text; choices[0]={repr(first)[:2000]}; 原始响应前2000字符={repr(text[:2000])}")
+
+def extract_openai_content_or_raise(resp_json):
+    """
+    兼容 OpenAI-compatible 返回格式，并在 choices 为空时抛出可读错误。
+    """
+    if not isinstance(resp_json, dict):
+        raise RuntimeError(f"API返回不是JSON对象: {repr(resp_json)[:1000]}")
+
+    if "error" in resp_json:
+        raise RuntimeError(f"API返回error: {resp_json.get('error')}")
+
+    choices = resp_json.get("choices")
+    if not isinstance(choices, list) or len(choices) == 0:
+        raise RuntimeError(f"API返回choices为空或不存在，完整返回前2000字符: {repr(resp_json)[:2000]}")
+
+    first = choices[0]
+    if not isinstance(first, dict):
+        raise RuntimeError(f"choices[0]不是对象: {repr(first)[:1000]}")
+
+    msg = first.get("message")
+    if isinstance(msg, dict):
+        content = msg.get("content")
+        if content is not None:
+            return str(content)
+
+    # 兼容部分接口返回 text 字段
+    if first.get("text") is not None:
+        return str(first.get("text"))
+
+    raise RuntimeError(f"choices[0]中找不到 message.content/text，choices[0]={repr(first)[:2000]}")
+
 
 
 def read_jsonl(file_path: str) -> List[Dict]:
@@ -18,48 +146,146 @@ def read_jsonl(file_path: str) -> List[Dict]:
     return data
 
 
-def call_model_api(question: str, client: OpenAI, model: str, max_retries: int = 3, retry_delay: float = 2.0) -> str:
-    """调用OpenAI兼容的模型API，支持重试"""
-    
+def _hard_timeout_handler(signum, frame):
+    raise TimeoutError("API调用超过硬超时时间")
+
+
+def _extract_openai_response_content(resp_obj) -> str:
+    """兼容 OpenAI SDK 对象和 dict，安全提取模型输出文本。"""
+    if isinstance(resp_obj, dict):
+        if resp_obj.get("error"):
+            raise RuntimeError(f"API返回error: {resp_obj.get('error')}")
+        choices = resp_obj.get("choices")
+        if not isinstance(choices, list) or len(choices) == 0:
+            raise RuntimeError(f"API返回choices为空或不存在: {repr(resp_obj)[:2000]}")
+        first = choices[0]
+        if isinstance(first, dict):
+            msg = first.get("message")
+            if isinstance(msg, dict):
+                content = msg.get("content")
+                if content:
+                    return str(content)
+                reasoning_content = msg.get("reasoning_content")
+                if reasoning_content:
+                    return str(reasoning_content)
+            text = first.get("text")
+            if text:
+                return str(text)
+        raise RuntimeError(f"choices[0]结构异常: {repr(first)[:2000]}")
+
+    choices = getattr(resp_obj, "choices", None)
+    if not choices:
+        raise RuntimeError(f"API响应choices为空或不存在；完整响应前2000字符={repr(resp_obj)[:2000]}")
+
+    first = choices[0]
+    message = getattr(first, "message", None)
+    if message is not None:
+        content = getattr(message, "content", None)
+        if content:
+            return str(content)
+
+        reasoning_content = getattr(message, "reasoning_content", None)
+        if reasoning_content:
+            return str(reasoning_content)
+
+    text = getattr(first, "text", None)
+    if text:
+        return str(text)
+
+    raise RuntimeError(f"响应中没有可用文本；完整响应前2000字符={repr(resp_obj)[:2000]}")
+
+
+def call_model_api(question: str, client: OpenAI, model: str, max_retries: int = 3, retry_delay: float = 2.0, timeout: float = 120) -> str:
+    """
+    调用OpenAI兼容模型API。
+
+    当前逻辑：
+    - 使用 stream=True；
+    - 持续累加模型输出；
+    - 如果模型复读/长时间输出，超过 timeout 秒就主动截断；
+    - 截断时返回已经生成的内容，而不是等待完整结束。
+    """
+    timeout = float(timeout or 120)
+
     for attempt in range(max_retries):
         try:
+            start_time = time.monotonic()
+
             response = client.chat.completions.create(
                 model=model,
                 messages=[
                     {
-                        'role': 'system',
-                        'content': 'You are a helpful assistant.'
+                        "role": "system",
+                        "content": "You are a helpful assistant."
                     },
                     {
-                        'role': 'user',
-                        'content': question
+                        "role": "user",
+                        "content": question
                     }
                 ],
                 temperature=0.1,
-                max_tokens=1024,
-                stream=True
+                max_tokens=4096,
+                stream=True,
             )
-            
-            # 收集流式响应
+
             full_response = ""
+            truncated = False
+
             for chunk in response:
-                if chunk.choices[0].delta.content:
-                    full_response += chunk.choices[0].delta.content
-            
-            return full_response
-            
+                elapsed = time.monotonic() - start_time
+
+                # 关键：总生成时长超过 timeout，直接停止读取流，并保存已有内容
+                if elapsed >= timeout:
+                    truncated = True
+                    print(f"⚠️ 单条生成超过 {timeout:.0f} 秒，已截断并保存已有输出。", flush=True)
+                    break
+
+                choices = getattr(chunk, "choices", None)
+                if not choices:
+                    continue
+
+                first = choices[0]
+                delta = getattr(first, "delta", None)
+
+                if delta is not None:
+                    content = getattr(delta, "content", None)
+                    if content:
+                        full_response += str(content)
+                        continue
+
+                    # 兼容部分推理模型字段
+                    reasoning_content = getattr(delta, "reasoning_content", None)
+                    if reasoning_content:
+                        full_response += str(reasoning_content)
+                        continue
+
+                # 兼容非标准流式字段
+                text = getattr(first, "text", None)
+                if text:
+                    full_response += str(text)
+
+            full_response = full_response.strip()
+
+            if full_response:
+                if truncated:
+                    full_response += "\n\n[TRUNCATED_BY_TIMEOUT]"
+                return full_response
+
+            # 如果没有任何内容，才视为失败并重试
+            raise RuntimeError("API流式返回为空，未获得任何模型输出")
+
         except Exception as e:
             print(f"API调用失败 (尝试 {attempt + 1}/{max_retries}): {type(e).__name__}: {e}", flush=True)
-            
-            # 如果还有重试次数，等待后重试
+
             if attempt < max_retries - 1:
                 print(f"等待 {retry_delay} 秒后重试...", flush=True)
                 time.sleep(retry_delay)
             else:
                 print("达到最大重试次数，跳过此请求", flush=True)
                 return ""
-    
+
     return ""
+
 
 
 def save_results(results: List[Dict], output_file: str):
@@ -125,7 +351,8 @@ def process_single_file(input_file: str, output_file: str, client: OpenAI, args)
             client,
             args.model,
             max_retries=args.max_retries,
-            retry_delay=args.retry_delay
+            retry_delay=args.retry_delay,
+            timeout=args.timeout
         )
         elapsed = time.time() - start_time
         
@@ -172,24 +399,43 @@ def main():
     parser = argparse.ArgumentParser(description='批量评测法律问答模型')
     parser.add_argument('--input_dir', type=str, required=True, help='输入JSONL文件夹路径')
     parser.add_argument('--output_dir', type=str, required=True, help='输出JSONL文件夹路径')
-    parser.add_argument('--base_url', type=str, default='https://api-inference.modelscope.cn/v1', 
-                        help='API Base URL')
-    parser.add_argument('--api_key', type=str, default='ms-0aed5c13-36ad-45bb-ad12-178728e435f8',
-                        help='API Key')
-    parser.add_argument('--model', type=str, default='Qwen/Qwen3-Next-80B-A3B-Instruct',
-                        help='模型ID')
+    parser.add_argument(
+        '--base_url',
+        type=str,
+        default=os.getenv('OPENAI_BASE_URL', ''),
+        help='OpenAI-compatible API base URL; may also be set with OPENAI_BASE_URL',
+    )
+    parser.add_argument(
+        '--api_key',
+        type=str,
+        default=os.getenv('OPENAI_API_KEY', ''),
+        help='API key; may also be set with OPENAI_API_KEY',
+    )
+    parser.add_argument(
+        '--model',
+        type=str,
+        default=os.getenv('MODEL_NAME', ''),
+        help='Exact model identifier; may also be set with MODEL_NAME',
+    )
     parser.add_argument('--max_retries', type=int, default=3, help='API调用最大重试次数')
     parser.add_argument('--retry_delay', type=float, default=1.0, help='重试延迟(秒)')
     parser.add_argument('--request_interval', type=float, default=0.5, help='每次请求间隔(秒)')
+    parser.add_argument("--timeout", type=float, default=120, help="单次API请求超时时间，单位秒，默认120")
     
     args = parser.parse_args()
-    
-    # 初始化OpenAI客户端
+
+    if not args.base_url:
+        parser.error('Missing --base_url or OPENAI_BASE_URL.')
+    if not args.model:
+        parser.error('Missing --model or MODEL_NAME.')
+
+    # Some self-hosted endpoints do not require authentication, but the
+    # OpenAI client still expects a non-empty api_key value.
     client = OpenAI(
         base_url=args.base_url,
-        api_key=args.api_key
+        api_key=args.api_key or 'EMPTY',
     )
-    
+
     # 创建输出目录
     output_path = Path(args.output_dir)
     output_path.mkdir(parents=True, exist_ok=True)

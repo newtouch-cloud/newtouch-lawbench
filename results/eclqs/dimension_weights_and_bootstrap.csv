@@ -1,0 +1,13 @@
+Task,Dimension,Fitted Weight,Bootstrap Mean,Bootstrap 95% CI Lower,Bootstrap 95% CI Upper
+U-2,Presentation quality,0.12066922,0.11845299,0.04618144,0.19101221
+U-2,Legal-content coverage,0.21726147,0.21830442,0.15638994,0.28424221
+U-2,Legal-content quality,0.22246916,0.22427324,0.15481077,0.29070510
+U-2,Source reliability,0.11521345,0.11498925,0.06274259,0.17524227
+U-2,"Risk warnings, disclaimers, and informed-use guidance",0.10688264,0.10441417,0.05653120,0.14830444
+U-2,Fairness and absence of bias,0.21750406,0.21956594,0.15127158,0.29981186
+A-2,Contract-type relevance,0.09235290,0.09138956,0.04304810,0.13423397
+A-2,Completeness of necessary clauses and legal concepts,0.21535850,0.21442430,0.15255888,0.27939295
+A-2,Standard contract language,0.22408191,0.22358035,0.15799352,0.29479076
+A-2,Clarity and conciseness,0.12256581,0.12389915,0.06372410,0.18252875
+A-2,Fairness of risk allocation,0.10658463,0.10786213,0.03960143,0.17455554
+A-2,Additional useful legal concepts,0.23905625,0.23884452,0.17629983,0.31066221

@@ -1,0 +1,7 @@
+Rank,Candidate Evaluator,U-2 MAE,A-2 MAE,Task-Balanced MAE,Task-Balanced RMSE,Task-Balanced Spearman
+1,doubao-seed-2-0-pro-260215,1.0295,1.2557,1.1426,1.3739,0.0932
+2,qwen3.7-plus-80off,1.2395,1.5309,1.3852,1.6322,0.0815
+3,kimi-k2.6,1.2580,1.6094,1.4337,1.9016,0.0962
+4,glm5.1cc,1.4633,1.4304,1.4468,1.8305,0.1245
+5,MiniMax-M3-guan,1.2230,1.7484,1.4857,1.9297,0.1818
+6,DeepSeekV4Pro,1.5602,1.8288,1.6945,2.2469,0.1439

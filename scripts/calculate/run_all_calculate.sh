@@ -7,6 +7,13 @@ INPUT_DIR=$1                    # 模型输出路径
 BASE_DIR='./scripts/calculate'  # 评测脚本路径
 # BASE_DIR=$2
 
+
+# U-2/A-2 现已替换为 LLM-as-a-Judge 维度打分 + 17名法官权重加权总分。
+# 运行前请设置以下环境变量，或手动调用 calculate_U-2.py / calculate_A-2.py 传参：
+#   export JUDGE_API_URL="http://<host>:<port>/v1/chat/completions"
+#   export JUDGE_API_KEY="<api-key>"        # 如果服务不需要鉴权，可留空
+#   export JUDGE_MODEL="<judge-model-name>"
+
 echo "Starting sequential execution of calculate scripts..."
 echo "Input directory: $INPUT_DIR"
 echo "Base script directory: $BASE_DIR"
