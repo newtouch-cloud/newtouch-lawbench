@@ -2,6 +2,8 @@
 
 Newtouch-LawBench is a diagnostic benchmark for evaluating large language models in Chinese statutory-law settings. It organizes legal capability into three cognitive levels—memorization, understanding, and application—and contains 7,673 instances across ten tasks.
 
+**Paper:** [Diagnosing Chinese Legal LLMs Across Memorization, Understanding, and Application: The Newtouch-LawBench Benchmark](https://ieeexplore.ieee.org/document/11683426)
+
 ![Newtouch-LawBench framework](assets/benchmark_framework.png)
 
 ## Benchmark Tasks
